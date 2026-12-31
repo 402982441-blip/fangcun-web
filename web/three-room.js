@@ -1,25 +1,36 @@
-
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x625557);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(8,7,9);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
-const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=14;controls.maxPolarAngle=Math.PI*.48;
-scene.add(new THREE.HemisphereLight(0xfff4d6,0x443b42,2.2));const sun=new THREE.DirectionalLight(0xffe4b0,2.4);sun.position.set(-4,8,5);sun.castShadow=true;scene.add(sun);
-const room=new THREE.Group();scene.add(room);const clickable=[];
-function box(name,pos,size,color,opts={}){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),new THREE.MeshStandardMaterial({color,roughness:.75}));m.position.set(...pos);m.castShadow=m.receiveShadow=true;m.userData.name=name;room.add(m);if(opts.click)clickable.push(m);return m}
-function cyl(name,pos,r,h,color,opts={}){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32),new THREE.MeshStandardMaterial({color,roughness:.7}));m.position.set(...pos);m.castShadow=m.receiveShadow=true;m.userData.name=name;room.add(m);if(opts.click)clickable.push(m);return m}
-box('floor',[0,-.15,0],[8,.3,6],0xb88662);box('back wall',[0,3,-3],[8,6,.18],0xffdfad);box('left wall',[-4,3,0],[.18,6,6],0xffd9a0);
-box('window',[0,3,-2.88],[3.8,2.5,.08],0x8bd4dc);for(let x=-1.8;x<=1.8;x+=1.2)box('window frame',[x,3,-2.82],[.06,2.5,.08],0xfff1c8);box('window sill',[0,1.72,-2.72],[4,.15,.3],0xd49a65);
-box('desk',[-1.5,1.35,-.4],[2.8,.18,1.35],0xd99a60,{click:true});box('desk leg',[-2.5,.6,-.4],[.15,1.5,.15],0x6e4a3b);box('desk leg',[-.5,.6,-.4],[.15,1.5,.15],0x6e4a3b);box('monitor',[-1.5,1.9,-.65],[1.15,.7,.1],0x34495e,{click:true});box('keyboard',[-1.5,1.48,.05],[.8,.05,.3],0x506b70);cyl('plant',[-2.8,1.9,-.3],.22,.42,0xb46d45,{click:true});cyl('plant leaves',[-2.8,2.25,-.3],.3,.6,0x4f9567);
-box('bed',[2.1,.55,.7],[2.8,.75,2.2],0xe8edf2,{click:true});box('blanket',[2.1,.98,.7],[2.9,.12,2.25],0xf3c5d2);box('pillow',[1.25,1.08,.7],[.7,.18,1.45],0xfff8ec);
-box('shelf',[3.25,1.75,-1.8],[.65,2.8,.55],0xc98450,{click:true});for(let y=1;y<3;y+=.6)box('book',[3.25,y,-1.49],[.35,.35,.08],0x6e9ca0);
-box('chair',[-1.5,.65,.8],[.8,.12,.8],0x557b78,{click:true});box('chair back',[-1.5,1.2,1.15],[.8,1.1,.12],0x557b78);
-for(let i=0;i<4;i++)cyl('plant',[-3.1+i*.55,1.1,-2.6],.18,.6,0x6c9c68,{click:true});
-const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let target=null,focus=null;
-function setFocus(obj){if(!obj)return;focus=obj;const p=obj.position.clone();const dir=new THREE.Vector3().subVectors(camera.position,controls.target).normalize();const end=p.clone().add(dir.multiplyScalar(3));end.y=Math.max(1.8,end.y);target={pos:end,look:p.clone().setY(1)}}
-function reset(){focus=null;target={pos:new THREE.Vector3(8,7,9),look:new THREE.Vector3(0,1,0)}}
-renderer.domElement.addEventListener('pointerdown',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(clickable);if(hit.length)setFocus(hit[0].object)});
-document.querySelector('#homeView').onclick=reset;document.querySelector('#deskView').onclick=()=>setFocus(clickable.find(x=>x.userData.name==='desk'));
-function animate(){requestAnimationFrame(animate);if(target){camera.position.lerp(target.pos,.07);controls.target.lerp(target.look,.07);if(camera.position.distanceTo(target.pos)<.04)target=null}controls.update();const pct=Math.round(100-(controls.getDistance()-3)/11*70);document.querySelector('#zoomText').textContent=Math.max(30,Math.min(100,pct))+'%';renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});reset();
-
+(() => {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'roomCanvas'; document.body.insertBefore(canvas, document.body.firstChild);
+  const ctx = canvas.getContext('2d');
+  let w=0,h=0, yaw=-0.55, pitch=0.42, zoom=0.72, dragging=false, lx=0,ly=0;
+  let target=null;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function resize(){w=canvas.width=innerWidth*devicePixelRatio;h=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);w=innerWidth;h=innerHeight}
+  addEventListener('resize',resize); resize();
+  function proj(p){let [x,y,z]=p; const cy=Math.cos(yaw),sy=Math.sin(yaw); let X=x*cy-z*sy,Z=x*sy+z*cy; const cp=Math.cos(pitch),sp=Math.sin(pitch); let Y=y*cp-Z*sp, ZZ=y*sp+Z*cp; const s=Math.min(w,h)*0.105*zoom; return [w/2+X*s,h/2+110+Y*s,ZZ]}
+  function poly(points,fill,stroke='#5a403b'){ctx.beginPath();points.forEach((p,i)=>{const q=proj(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}
+  function box(x,y,z, sx,sy,sz, colors){const a=[x-sx/2,y-sy/2,z-sz/2],b=[x+sx/2,y+sy/2,z+sz/2];poly([[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]]],colors[0]);poly([[b[0],a[1],a[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[b[0],b[1],a[2]]],colors[1]);poly([[a[0],b[1],a[2]],[b[0],b[1],a[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]],colors[2])}
+  function room(){
+    poly([[-4,0,-3],[4,0,-3],[4,0,3],[-4,0,3]],'#b77e5d');
+    poly([[-4,0,-3],[4,0,-3],[4,5,-3],[-4,5,-3]],'#f0d29e');
+    poly([[-4,0,-3],[-4,0,3],[-4,5,3],[-4,5,-3]],'#eac58d');
+    box(0,3.3,-2.88,4,2.5,.08,['#91d4dc','#75bfc7','#bcecef']);
+    for(let x=-1.8;x<=1.8;x+=1.2) box(x,3.3,-2.78,.06,2.5,.08,['#f8e5ba','#dfc18f','#fff1cb']);
+    box(-1.5,1.45,-.3,2.8,.18,1.3,['#d89a61','#b8754e','#e9b577']);
+    box(-2.5,.7,-.3,.15,1.5,.15,['#704b3e','#59382f','#865848']);box(-.5,.7,-.3,.15,1.5,.15,['#704b3e','#59382f','#865848']);
+    box(-1.5,2,-.62,1.15,.72,.1,['#394b61','#202d3b','#536b82']); box(-1.5,1.52,.05,.8,.05,.3,['#5c7c7e','#3c5555','#6f9392']);
+    box(2.1,.58,.7,2.8,.78,2.2,['#e7ebee','#cbd5da','#f4f6f7']);box(2.1,1,.7,2.9,.12,2.25,['#f1bdce','#d99caf','#f8ceda']);box(1.25,1.1,.7,.7,.18,1.45,['#fff8ed','#ded6c8','#fffefa']);
+    box(3.25,1.8,-1.8,.65,2.8,.55,['#cb8650','#a5623d','#e0a06a']); for(let y=1;y<3;y+=.6)box(3.25,y,-1.47,.35,.35,.08,['#6c99a0','#507b82','#83b4b5']);
+    box(-1.5,.7,.8,.8,.12,.8,['#537d79','#3d5d5b','#6b9892']);box(-1.5,1.25,1.15,.8,1.1,.12,['#537d79','#3d5d5b','#6b9892']);
+    for(let i=0;i<4;i++) box(-3.1+i*.55,1.05,-2.6,.36,.6,.36,['#6d9d69','#4c7650','#83b47b']);
+  }
+  function draw(){ctx.clearRect(0,0,w,h); room(); if(target){yaw+=(target.yaw-yaw)*.08;pitch+=(target.pitch-pitch)*.08;zoom+=(target.zoom-zoom)*.08;if(Math.abs(target.zoom-zoom)<.005)target=null} document.querySelector('#zoomText').textContent=Math.round(zoom*100)+'%'; requestAnimationFrame(draw)}
+  function focusDesk(){target={yaw:-0.25,pitch:.52,zoom:1.2}}
+  function home(){target={yaw:-.55,pitch:.42,zoom:.72}}
+  canvas.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener('pointermove',e=>{if(!dragging)return;yaw+=(e.clientX-lx)*.008;pitch=clamp(pitch+(e.clientY-ly)*.006,.18,.85);lx=e.clientX;ly=e.clientY});
+  canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom-e.deltaY*.0007,.3,1.4)},{passive:false});
+  canvas.addEventListener('click',e=>{if(Math.abs(e.clientX-lx)<4&&Math.abs(e.clientY-ly)<4&&e.clientX<w*.55&&e.clientY>h*.35)focusDesk()});
+  document.querySelector('#homeView').onclick=home;document.querySelector('#deskView').onclick=focusDesk; draw();
+})();
 

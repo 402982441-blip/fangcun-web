@@ -2,7 +2,7 @@
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x625557);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(8,7,9);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=14;controls.maxPolarAngle=Math.PI*.48;
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=14;controls.maxPolarAngle=Math.PI*.48;
 scene.add(new THREE.HemisphereLight(0xfff4d6,0x443b42,2.2));const sun=new THREE.DirectionalLight(0xffe4b0,2.4);sun.position.set(-4,8,5);sun.castShadow=true;scene.add(sun);
 const room=new THREE.Group();scene.add(room);const clickable=[];
 function box(name,pos,size,color,opts={}){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),new THREE.MeshStandardMaterial({color,roughness:.75}));m.position.set(...pos);m.castShadow=m.receiveShadow=true;m.userData.name=name;room.add(m);if(opts.click)clickable.push(m);return m}
@@ -21,4 +21,5 @@ renderer.domElement.addEventListener('pointerdown',e=>{mouse.x=e.clientX/innerWi
 document.querySelector('#homeView').onclick=reset;document.querySelector('#deskView').onclick=()=>setFocus(clickable.find(x=>x.userData.name==='desk'));
 function animate(){requestAnimationFrame(animate);if(target){camera.position.lerp(target.pos,.07);controls.target.lerp(target.look,.07);if(camera.position.distanceTo(target.pos)<.04)target=null}controls.update();const pct=Math.round(100-(controls.getDistance()-3)/11*70);document.querySelector('#zoomText').textContent=Math.max(30,Math.min(100,pct))+'%';renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});reset();
+
 

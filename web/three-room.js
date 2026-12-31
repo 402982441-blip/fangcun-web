@@ -24,7 +24,7 @@
     box(-1.5,.7,.8,.8,.12,.8,['#537d79','#3d5d5b','#6b9892']);box(-1.5,1.25,1.15,.8,1.1,.12,['#537d79','#3d5d5b','#6b9892']);
     for(let i=0;i<4;i++) box(-3.1+i*.55,1.05,-2.6,.36,.6,.36,['#6d9d69','#4c7650','#83b47b']);
   }
-  function draw(){ctx.clearRect(0,0,w,h); room(); if(target){yaw+=(target.yaw-yaw)*.08;pitch+=(target.pitch-pitch)*.08;zoom+=(target.zoom-zoom)*.08;if(Math.abs(target.zoom-zoom)<.005)target=null} document.querySelector('#zoomText').textContent=Math.round(zoom*100)+'%'; requestAnimationFrame(draw)}
+  function draw(){ctx.fillStyle='#625557';ctx.fillRect(0,0,w,h);try{room()}catch(e){ctx.fillStyle='#ffdddd';ctx.font='20px sans-serif';ctx.fillText('room render error: '+e.message,30,120);} if(target){yaw+=(target.yaw-yaw)*.08;pitch+=(target.pitch-pitch)*.08;zoom+=(target.zoom-zoom)*.08;if(Math.abs(target.zoom-zoom)<.005)target=null} document.querySelector('#zoomText').textContent=Math.round(zoom*100)+'%'; requestAnimationFrame(draw)}
   function focusDesk(){target={yaw:-0.25,pitch:.52,zoom:1.2}}
   function home(){target={yaw:-.55,pitch:.42,zoom:.72}}
   canvas.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});
@@ -33,4 +33,5 @@
   canvas.addEventListener('click',e=>{if(Math.abs(e.clientX-lx)<4&&Math.abs(e.clientY-ly)<4&&e.clientX<w*.55&&e.clientY>h*.35)focusDesk()});
   document.querySelector('#homeView').onclick=home;document.querySelector('#deskView').onclick=focusDesk; draw();
 })();
+
 

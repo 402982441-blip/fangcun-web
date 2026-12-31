@@ -7,7 +7,7 @@
   function p(v){let[x,y,z]=v,cy=Math.cos(yaw),sy=Math.sin(yaw),X=x*cy-z*sy,Z=x*sy+z*cy,cp=Math.cos(pitch),sp=Math.sin(pitch),Y=y*cp-Z*sp,s=Math.min(w,h)*.105*zoom;return [w/2+X*s,h/2+108+Y*s]}
   function poly(a,fill,stroke='#5b4036'){ctx.beginPath();a.forEach((v,i)=>{const q=p(v);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}
   function box(x,y,z,sx,sy,sz,col){const a=[x-sx/2,y-sy/2,z-sz/2],b=[x+sx/2,y+sy/2,z+sz/2];poly([[a[0],a[1],a[2]],[b[0],a[1],a[2]],[b[0],b[1],a[2]],[a[0],b[1],a[2]]],col[0]);poly([[b[0],a[1],a[2]],[b[0],a[1],b[2]],[b[0],b[1],b[2]],[b[0],b[1],a[2]]],col[1]);poly([[a[0],b[1],a[2]],[b[0],b[1],a[2]],[b[0],b[1],b[2]],[a[0],b[1],b[2]]],col[2])}
-  function label(name,pos){const q=p(pos);zones.push({name,x:q[0],y:q[1],r:Math.max(44,Math.min(w,h)*.07),pos});ctx.fillStyle='#3a2927dd';ctx.beginPath();ctx.roundRect(q[0]-42,q[1]-16,84,28,14);ctx.fill();ctx.fillStyle='#fff5dc';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(name,q[0],q[1]+5)}
+  function label(name,pos){const q=p(pos);zones.push({name,x:q[0],y:q[1],r:Math.max(44,Math.min(w,h)*.07),pos});ctx.fillStyle='#3a2927dd';ctx.beginPath();const x=q[0]-42,y=q[1]-16,w2=84,h2=28,r2=14;ctx.moveTo(x+r2,y);ctx.lineTo(x+w2-r2,y);ctx.quadraticCurveTo(x+w2,y,x+w2,y+r2);ctx.lineTo(x+w2,y+h2-r2);ctx.quadraticCurveTo(x+w2,y+h2,x+w2-r2,y+h2);ctx.lineTo(x+r2,y+h2);ctx.quadraticCurveTo(x,y+h2,x,y+h2-r2);ctx.lineTo(x,y+r2);ctx.quadraticCurveTo(x,y,x+r2,y);ctx.fill();ctx.fillStyle='#fff5dc';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(name,q[0],q[1]+5)}
   function villa(){
     poly([[-4,0,-3.2],[4,0,-3.2],[4,0,3.2],[-4,0,3.2]],C.floor);
     poly([[-4,0,-3.2],[4,0,-3.2],[4,3,-3.2],[-4,3,-3.2]],C.wall);
@@ -32,4 +32,5 @@
   canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;downX=lx;downY=ly;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-lx)*.008;pitch=clamp(pitch+(e.clientY-ly)*.006,.2,.9);lx=e.clientX;ly=e.clientY});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom-e.deltaY*.0007,.3,1.4)},{passive:false});canvas.addEventListener('click',e=>{if(Math.hypot(e.clientX-downX,e.clientY-downY)>8)return;let hit=zones.find(z=>Math.hypot(e.clientX-z.x,e.clientY-z.y)<z.r);if(hit)focus(hit.name)});
   const homeBtn=document.getElementById('homeView'),deskBtn=document.getElementById('deskView');if(homeBtn)homeBtn.onclick=home;if(deskBtn){deskBtn.textContent='��������';deskBtn.onclick=()=>focus('����')}draw();
 })();
+
 
